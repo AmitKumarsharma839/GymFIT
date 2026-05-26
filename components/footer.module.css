@@ -1,0 +1,35 @@
+.footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.inner {
+  padding: 32px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  color: var(--muted);
+}
+
+.inner strong {
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+.inner p {
+  max-width: 520px;
+  margin: 8px 0 0;
+}
+
+.links {
+  display: flex;
+  gap: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+@media (max-width: 700px) {
+  .inner {
+    display: grid;
+  }
+}

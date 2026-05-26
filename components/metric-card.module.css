@@ -1,0 +1,24 @@
+.card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 18px;
+  display: grid;
+  gap: 8px;
+  min-height: 126px;
+}
+
+.card span {
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.card strong {
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+}
+
+.card small {
+  color: var(--brand-2);
+  font-weight: 800;
+}

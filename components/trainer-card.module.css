@@ -1,0 +1,55 @@
+.card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+}
+
+.media {
+  position: relative;
+  min-height: 260px;
+  background: var(--surface-2);
+}
+
+.media img {
+  object-fit: cover;
+}
+
+.body {
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.topline,
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 900;
+}
+
+.body h3,
+.body p {
+  margin: 0;
+}
+
+.body p,
+.body small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.meta span {
+  color: var(--muted);
+  font-weight: 700;
+}

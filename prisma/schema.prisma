@@ -1,0 +1,270 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  TRAINER
+  MEMBER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentPurpose {
+  MEMBERSHIP
+  TRAINER
+  DIET_PLAN
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum AttendanceType {
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model User {
+  id                    String                   @id @default(cuid())
+  name                  String
+  email                 String                   @unique
+  emailVerified         DateTime?
+  passwordHash          String?
+  image                 String?
+  role                  Role                     @default(MEMBER)
+  phone                 String?
+  bio                   String?
+  goals                 String?
+  heightCm              Int?
+  weightKg              Decimal?                 @db.Decimal(5, 2)
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+  trainerProfile        TrainerProfile?
+  assignedTrainerId     String?
+  assignedTrainer       TrainerProfile?          @relation("AssignedMembers", fields: [assignedTrainerId], references: [id], onDelete: SetNull)
+  memberships           MembershipSubscription[]
+  workoutPlans          WorkoutPlan[]
+  purchasedDietPlans    DietPlanPurchase[]
+  attendances           Attendance[]
+  payments              Payment[]
+  reviews               Review[]
+  notifications         Notification[]
+  progress              ProgressTracking[]
+  sentMessages          Message[]                @relation("SentMessages")
+  receivedMessages      Message[]                @relation("ReceivedMessages")
+
+  @@index([role])
+  @@index([assignedTrainerId])
+}
+
+model TrainerProfile {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization String
+  experience     Int
+  bio            String
+  monthlyFee     Decimal       @db.Decimal(10, 2)
+  rating         Decimal       @default(0) @db.Decimal(3, 2)
+  profileImage   String?
+  assignedUsers  User[]        @relation("AssignedMembers")
+  workoutPlans   WorkoutPlan[]
+  dietPlans      DietPlan[]
+  reviews        Review[]
+
+  @@index([specialization])
+}
+
+model MembershipPlan {
+  id            String                   @id @default(cuid())
+  name          String                   @unique
+  slug          String                   @unique
+  price         Decimal                  @db.Decimal(10, 2)
+  durationDays  Int
+  features      String[]
+  highlighted   Boolean                  @default(false)
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  subscriptions MembershipSubscription[]
+}
+
+model MembershipSubscription {
+  id        String             @id @default(cuid())
+  userId    String
+  planId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      MembershipPlan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  startDate DateTime           @default(now())
+  endDate   DateTime
+  status    SubscriptionStatus @default(ACTIVE)
+  paymentId String?            @unique
+  payment   Payment?           @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  createdAt DateTime           @default(now())
+
+  @@index([userId, status])
+  @@index([endDate])
+}
+
+model WorkoutPlan {
+  id           String     @id @default(cuid())
+  title        String
+  description  String
+  category     String
+  difficulty   Difficulty @default(BEGINNER)
+  dayOfWeek    String
+  videoUrl     String?
+  imageUrl     String?
+  exercises    Json
+  progressGoal String?
+  userId       String?
+  trainerId    String?
+  user         User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainer      TrainerProfile? @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([trainerId])
+  @@index([difficulty])
+}
+
+model DietPlan {
+  id            String             @id @default(cuid())
+  title         String
+  description   String
+  price         Decimal            @db.Decimal(10, 2)
+  calories      Int
+  proteinGrams  Int
+  carbsGrams    Int
+  fatGrams      Int
+  mealSchedule  Json
+  samplePdfUrl  String?
+  trainerId     String?
+  trainer       TrainerProfile?    @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  purchases     DietPlanPurchase[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([price])
+  @@index([trainerId])
+}
+
+model DietPlanPurchase {
+  id         String        @id @default(cuid())
+  userId     String
+  dietPlanId String
+  paymentId  String?       @unique
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dietPlan   DietPlan      @relation(fields: [dietPlanId], references: [id], onDelete: Cascade)
+  payment    Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  createdAt  DateTime      @default(now())
+
+  @@unique([userId, dietPlanId])
+  @@index([userId])
+}
+
+model Attendance {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      AttendanceType
+  checkedAt DateTime       @default(now())
+  note      String?
+  createdAt DateTime       @default(now())
+
+  @@index([userId, checkedAt])
+}
+
+model Payment {
+  id                     String                  @id @default(cuid())
+  userId                 String
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider               String                  @default("mock-razorpay")
+  providerPaymentId      String                  @unique
+  amount                 Decimal                 @db.Decimal(10, 2)
+  currency               String                  @default("INR")
+  status                 PaymentStatus           @default(PAID)
+  purpose                PaymentPurpose
+  invoiceNumber          String                  @unique
+  metadata               Json?
+  createdAt              DateTime                @default(now())
+  membershipSubscription MembershipSubscription?
+  dietPlanPurchase       DietPlanPurchase?
+
+  @@index([userId, purpose])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Review {
+  id        String          @id @default(cuid())
+  userId    String
+  trainerId String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainer   TrainerProfile  @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String
+  createdAt DateTime        @default(now())
+
+  @@unique([userId, trainerId])
+  @@index([trainerId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model ProgressTracking {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recordedAt   DateTime @default(now())
+  weightKg     Decimal? @db.Decimal(5, 2)
+  bodyFat      Decimal? @db.Decimal(5, 2)
+  chestCm      Decimal? @db.Decimal(5, 2)
+  waistCm      Decimal? @db.Decimal(5, 2)
+  notes        String?
+
+  @@index([userId, recordedAt])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  senderId    String
+  receiverId  String
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  body        String
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([senderId, receiverId])
+  @@index([receiverId, read])
+}
